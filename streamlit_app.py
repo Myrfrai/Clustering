@@ -1,19 +1,23 @@
 import streamlit as st
 import joblib
 import pandas as pd
+from pathlib import Path
+
+
+BASE_DIR = Path(__file__).resolve().parent
 
 @st.cache_resource
 def load_model_and_scaler():
-    kmeans = joblib.load("kmeans_model.joblib")
-    scaler = joblib.load("scaler.joblib")
-    normalizer = joblib.load("normalizer.joblib")
-    pca = joblib.load("pca.joblib")
+    kmeans = joblib.load(BASE_DIR / "kmeans_model.joblib")
+    scaler = joblib.load(BASE_DIR / "scaler.joblib")
+    normalizer = joblib.load(BASE_DIR / "normalizer.joblib")
+    pca = joblib.load(BASE_DIR / "pca.joblib")
     return kmeans, scaler, normalizer, pca
 
 kmeans_model, scaler, normalizer, pca = load_model_and_scaler()
 
 st.title("Clustering of credit clients")
-st.write("""Enter the new client's details to determine which cluster it belongs to.""")
+st.write("Enter the new client's details to determine which cluster it belongs to.")
 
 with st.form("client_form"):
     col1, col2, col3 = st.columns([1, 1, 1])
@@ -103,17 +107,34 @@ if submitted:
     'PRC_FULL_PAYMENT', 'TENURE'
     ])
 
+    range_columns = [
+        'BALANCE', 'PURCHASES', 'ONEOFF_PURCHASES',
+        'INSTALLMENTS_PURCHASES', 'CASH_ADVANCE', 'CREDIT_LIMIT',
+        'PAYMENTS', 'MINIMUM_PAYMENTS'
+    ]
+    bins = [-float('inf'), 0, 500, 1000, 3000, 5000, 10000, float('inf')]
+    labels = [0, 1, 2, 3, 4, 5, 6]
+
+    for feature in range_columns:
+        user_data[f'{feature}_RANGE'] = pd.cut(
+            user_data[feature], bins=bins, labels=labels, right=True
+        ).astype(float)
+
     scaled = scaler.transform(user_data)
     normed = normalizer.transform(scaled)
     reduced = pca.transform(normed)
 
     cluster = kmeans_model.predict(reduced)[0]
 
-    st.success(f"The client is assigned to cluster № {cluster}")
+    st.success(f"The client is assigned to cluster {cluster}")
 
     if cluster == 0:
-        st.info("Cluster 0: Clients with high balances and active cash withdrawals (Cash-Advance clients).")
+        st.info("Cluster 0: Cash-advance users with high balances and persistent revolving debt.")
     elif cluster == 1:
-        st.info("Cluster 1: Active buyers, make frequent purchases and pay on time (Active clients).")
+        st.info("Cluster 1: Active purchase customers with frequent transactions and relatively high repayments.")
+    elif cluster == 2:
+        st.info("Cluster 2: Low-balance customers with moderate and occasional card activity.")
+    elif cluster == 3:
+        st.info("Cluster 3: Inactive or low-engagement customers with limited card usage.")
     else:
-        st.info("Cluster 2: Clients with low activity, small balances and infrequent transactions (Passive clients).")
+        st.info("Cluster 4: Instalment-focused customers with frequent instalment purchases.")
