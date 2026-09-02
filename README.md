@@ -1,24 +1,53 @@
-Simple streamlit application that determines
-which type of customer a person belongs to based on their banking data.
+# Credit Card Customer Clustering
 
-The application does the following:
+This project groups credit card customers according to how they use their cards. The model is unsupervised: there are no predefined customer labels. Instead, K-Means finds groups with similar spending, cash-advance, payment, and credit-limit patterns.
 
-1) You enter customer data (balance, limit, purchases, etc.)
-2) The model processes them (scaling → normalization → PCA)
-3) It determines the cluster using KMeans
-4) It shows a cluster description: active, passive, or cash customer
+The exploratory analysis is available in `notebooks/model_notebook.ipynb`. It includes distribution plots, an IQR-based outlier check, and a correlation heatmap.
 
-Before running:
-1) Install the required libraries:
+## How the model works
+
+The notebook follows this pipeline:
+
+1. Load the credit card customer dataset.
+2. Remove the customer identifier and fill missing numeric values with the median.
+3. Add range features for the main monetary columns.
+4. Standardize the features and normalize each observation.
+5. Reduce the feature space with PCA while retaining 85% of the variance.
+6. Fit K-Means with five clusters.
+
+The resulting groups are interpreted as:
+
+- **Cluster 0:** cash-advance users with high balances.
+- **Cluster 1:** active customers with frequent purchases.
+- **Cluster 2:** low-balance customers with moderate activity.
+- **Cluster 3:** inactive or low-engagement customers.
+- **Cluster 4:** customers who mainly use instalment purchases.
+
+Cluster numbers are labels assigned by K-Means, so they do not have an inherent order.
+
+## Streamlit app
+
+The app provides a form for entering one customer's data and returns the cluster predicted by the saved model. It applies the same preprocessing steps as the notebook before making a prediction.
+
+### Run locally
+
+Install the dependencies:
+
+```bash
 pip install -r requirements.txt
+```
 
-2) Make sure the following files are in the same directory as streamlit_app.py:
-kmeans_model.joblib  
-scaler.joblib  
-normalizer.joblib  
-pca.joblib
+Start the application from the project root:
 
-3) Run the application:
+```bash
 streamlit run streamlit_app.py
+```
 
-A form will open in your browser — enter the data and get the result.
+The app uses these saved files from the project directory:
+
+- `kmeans_model.joblib`
+- `scaler.joblib`
+- `normalizer.joblib`
+- `pca.joblib`
+
+The original dataset is stored in `data/CC GENERAL.csv` and is used by the notebook during model development.
